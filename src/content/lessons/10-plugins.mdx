@@ -29,9 +29,14 @@ agentInstructions: |
 
   4. Installing a real plugin: walk through installing the Replicate
      plugin as a hands-on example. First get a Replicate API token from
-     [replicate.com/account/api-tokens](https://replicate.com/account/api-tokens), add
-     `export REPLICATE_API_TOKEN=r8_your_token_here` to their shell
-     profile (.bashrc or .zshrc), then run the quick-install script with
+     [replicate.com/account/api-tokens](https://replicate.com/account/api-tokens), then
+     make it available to OpenCode Desktop's process. Desktop is launched
+     from the desktop session, not a shell, so it does not read .bashrc
+     or .zshrc: on Linux with systemd, put the token in
+     ~/.config/environment.d/replicate.conf as
+     `REPLICATE_API_TOKEN=r8_your_token_here` (mode 600) and run
+     `systemctl --user daemon-reload`; for other setups, set it in the
+     environment the app is launched from. Then run the quick-install script with
      `curl -sSL https://raw.githubusercontent.com/lucataco/replicate-opencode-plugin/main/install.sh | bash`
      from the project root, which downloads the plugin, a companion skill,
      and a package.json into the .opencode/ directory. After restarting
@@ -120,14 +125,18 @@ Let's install a real plugin. The [Replicate plugin](https://github.com/lucataco/
 
 ### Get a Replicate API token
 
-Go to [replicate.com/account/api-tokens](https://replicate.com/account/api-tokens) and create a token. Then add it to your shell profile so it's available every time you open a terminal:
+Go to [replicate.com/account/api-tokens](https://replicate.com/account/api-tokens) and create a token. The plugin runs inside OpenCode Desktop, so the token must be in the environment that Desktop inherits. Note that Desktop is launched from your desktop session, not from a shell — it does **not** read `.bashrc` or `.zshrc`. Adding an `export` there works in a terminal but the plugin still reports "API token not found."
+
+On Linux with systemd, put the token in a user environment file instead:
 
 ```bash
-# Add this line to your ~/.bashrc or ~/.zshrc
-export REPLICATE_API_TOKEN=r8_your_token_here
+mkdir -p ~/.config/environment.d
+printf 'REPLICATE_API_TOKEN=r8_your_token_here\n' > ~/.config/environment.d/replicate.conf
+chmod 600 ~/.config/environment.d/replicate.conf
+systemctl --user daemon-reload
 ```
 
-After saving the file, either open a new terminal or run `source ~/.bashrc` (or `source ~/.zshrc`) to load it.
+Files in `~/.config/environment.d/` are read by the systemd user session at login, so every app launched afterward inherits the token. To apply it without logging out, you can also run `systemctl --user set-environment REPLICATE_API_TOKEN=r8_your_token_here` (that alone is not persistent across sessions). On macOS or Windows, set the variable in the environment used to launch OpenCode Desktop, then restart the app.
 
 ### Run the install script
 
